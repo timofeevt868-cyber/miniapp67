@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XsanVPN | Neo</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --purple: #a855f7;
+      --purple-dark: #8b5cf6;
+      --purple-glow: rgba(168, 85, 247, 0.4);
+      --bg-start: #0b0712;
+      --bg-end: #160e24;
+      --surface: rgba(22, 16, 34, 0.75);
+      --surface-solid: #1a122b;
+      --surface2: rgba(32, 22, 48, 0.6);
+      --border: rgba(168, 85, 247, 0.2);
+      --border-glow: rgba(168, 85, 247, 0.5);
+      --text: #f0eaff;
+      --muted: #c4b5fd;
+      --glass-blur: blur(12px);
+      --radius: 20px;
+      --radius-sm: 14px;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, var(--bg-start), var(--bg-end));
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Glassmorphic header */
+    .header {
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px var(--purple-glow);
+    }
+    .header-logo svg {
+      width: 22px;
+      height: 22px;
+      stroke: white;
+      stroke-width: 2;
+      fill: none;
+    }
+    .header-text h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff, var(--purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .header-text p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Nav tabs */
+    .nav {
+      display: flex;
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 11px 4px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-size: 11px;
+      font-family: 'Inter', sans-serif;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: 0.2s;
+    }
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+    .nav-btn.active {
+      color: var(--purple);
+      border-bottom-color: var(--purple);
+      text-shadow: 0 0 6px var(--purple-glow);
+    }
+
+    /* Content */
+    .content {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .section {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Glass cards */
+    .card {
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      transition: all 0.2s;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      background: rgba(168, 85, 247, 0.2);
+      backdrop-filter: blur(4px);
+      border: 0.5px solid var(--border);
+    }
+    .badge.ok { color: #d8b4fe; background: rgba(168, 85, 247, 0.25); }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #a855f7;
+      box-shadow: 0 0 6px #a855f7;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 14px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row .lbl { color: var(--muted); }
+    .info-row .val { font-weight: 500; color: white; }
+
+    .sec-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--purple);
+      margin-bottom: 8px;
+    }
+
+    /* Key box with glass */
+    .key-box {
+      background: rgba(10, 5, 20, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.6;
+      position: relative;
+      padding-top: 36px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      border: 0.5px solid var(--border);
+      border-radius: 40px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .copy-btn:hover {
+      background: var(--purple);
+      color: white;
+      border-color: var(--purple);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+    }
+    .empty svg {
+      stroke: var(--purple);
+      filter: drop-shadow(0 0 6px var(--purple-glow));
+    }
+
+    /* Plan cards */
+    .plan-card {
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .plan-card:active { transform: scale(0.98); }
+    .plan-card.popular {
+      border: 1.5px solid var(--purple);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.3);
+    }
+    .plan-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .pop-tag {
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 40px;
+    }
+    .plan-price {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--purple);
+      margin-bottom: 10px;
+    }
+    .feat {
+      font-size: 12px;
+      background: rgba(168, 85, 247, 0.1);
+      padding: 4px 10px;
+      border-radius: 40px;
+      color: var(--muted);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 2px 8px rgba(168, 85, 247, 0.3);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      background: rgba(255,255,255,0.05);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Guide */
+    .guide-step {
+      display: flex;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: white;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 8px var(--purple-glow);
+    }
+    .app-pill {
+      background: rgba(168, 85, 247, 0.15);
+      border: 0.5px solid var(--border);
+      border-radius: 40px;
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface-solid);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-glow);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 16px 32px;
+      width: 100%;
+      max-width: 480px;
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .pay-opt {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pay-opt:hover {
+      border-color: var(--purple);
+      background: rgba(168, 85, 247, 0.1);
+    }
+    .pay-addr {
+      background: rgba(0,0,0,0.5);
+      padding: 10px;
+      border-radius: 12px;
+      font-family: monospace;
+      font-size: 11px;
+      margin-top: 8px;
+      display: none;
+      word-break: break-all;
+    }
+    .modal-note strong {
+      color: var(--purple);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>XsanVPN</h1>
+      <p>Быстро. Надёжно. Без логов.</p>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('account')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Кабинет
+    </button>
+    <button class="nav-btn" onclick="showTab('plans')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      Тарифы
+    </button>
+    <button class="nav-btn" onclick="showTab('guide')">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Инструкция
+    </button>
+  </div>
+
+  <div class="content">
+    <!-- Account -->
+    <div class="section active" id="section-account">
+      <div id="view-has-sub">
+        <div class="card">
+          <div class="badge ok"><span class="dot"></span>Подписка активна</div>
+          <div class="info-row"><span class="lbl">Тариф</span><span class="val">Стандарт — 3 мес.</span></div>
+          <div class="info-row"><span class="lbl">Устройств</span><span class="val">3 шт.</span></div>
+          <div class="info-row"><span class="lbl">Действует до</span><span class="val">15.08.2026</span></div>
+          <div class="info-row"><span class="lbl">Осталось</span><span class="val">85 дней</span></div>
+        </div>
+        <p class="sec-label">Ваш ключ VLESS</p>
+        <div class="key-box" id="vless-key">
+          vless://a9018bd6-f052-4aac-89ef-c1888edfe83c@31.207.5.217:444/?type=tcp&encryption=none&security=reality&pbk=A4KzYILt0DsW8bjouUQQ2NuBZr8epiX6o-QrKVj_gzE&fp=chrome&sni=www.nvidia.com&sid=0b&spx=%2F#XsanVPN
+          <button class="copy-btn" onclick="copyKey(this)">
+            <svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Копировать
+          </button>
+        </div>
+        <button class="btn-primary" onclick="showTab('plans')">Продлить подписку</button>
+      </div>
+      <div id="view-no-sub" style="display:none">
+        <div class="empty">
+          <svg viewBox="0 0 24 24" width="52" height="52"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <p>У вас нет активной подписки</p>
+          <button class="btn-primary" onclick="showTab('plans')">Выбрать тариф</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plans -->
+    <div class="section" id="section-plans">
+      <div class="plan-card" onclick="openPay('Базовый — 1 месяц','90 ₽')">
+        <div class="plan-card-top"><span class="plan-name">Базовый</span></div>
+        <div class="plan-price">90 ₽ <small>/ 1 месяц</small></div>
+        <div class="feats">
+          <span class="feat">1 устройство</span><span class="feat">100 Мбит/с</span><span class="feat">30+ серверов</span>
+        </div>
+      </div>
+      <div class="plan-card popular" onclick="openPay('Стандарт — 3 месяца','250 ₽')">
+        <div class="plan-card-top"><span class="plan-name">Стандарт</span><span class="pop-tag">Популярный</span></div>
+        <div class="plan-price">250 ₽ <small>/ 3 месяца</small></div>
+        <div class="feats">
+          <span class="feat">3 устройства</span><span class="feat">100 Мбит/с</span><span class="feat">30+ серверов</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openPay('Премиум — 6 месяцев','450 ₽')">
+        <div class="plan-card-top"><span class="plan-name">Премиум</span></div>
+        <div class="plan-price">450 ₽ <small>/ 6 месяцев</small></div>
+        <div class="feats">
+          <span class="feat">5 устройств</span><span class="feat">100 Мбит/с</span><span class="feat">30+ серверов</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openPay('Годовой — 12 месяцев','850 ₽')">
+        <div class="plan-card-top"><span class="plan-name">Годовой</span></div>
+        <div class="plan-price">850 ₽ <small>/ 12 месяцев</small></div>
+        <div class="feats">
+          <span class="feat">10 устройств</span><span class="feat">100 Мбит/с</span><span class="feat">30+ серверов</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guide -->
+    <div class="section" id="section-guide">
+      <div class="guide-step">
+        <div class="step-num">1</div><div class="step-body"><h3>Купите подписку</h3><p>Перейдите во вкладку «Тарифы», выберите план и оплатите.</p></div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div><div class="step-body"><h3>Скопируйте ключ</h3><p>В разделе «Кабинет» нажмите «Копировать».</p></div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div><div class="step-body"><h3>Установите приложение</h3><div class="app-pills"><span class="app-pill">Android — v2rayNG</span><span class="app-pill">iOS — Streisand</span><span class="app-pill">Windows — Hiddify</span><span class="app-pill">macOS — Hiddify</span></div></div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">4</div><div class="step-body"><h3>Импортируйте ключ</h3><p>Вставьте ключ → «Подключить».</p></div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">5</div><div class="step-body"><h3>Нужна помощь?</h3><p>Пишите в поддержку <strong>@xcz6769</strong></p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="onModalBgClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title">Оплата</h2>
+    <p class="modal-sub" id="modal-sub"></p>
+    <div class="pay-opt" onclick="toggleAddr('usdt')"><h3>USDT (TRC-20)</h3><p>Стейблкоин</p><div class="pay-addr" id="addr-usdt">UQCTobbYPRi2NTrKhFaRvi4lC7g6Th36PSy4FGq-9C1ifpkD</div></div>
+    <div class="pay-opt" onclick="toggleAddr('ton')"><h3>TON</h3><p>Toncoin</p><div class="pay-addr" id="addr-ton">UQCTobbYPRi2NTrKhFaRvi4lC7g6Th36PSy4FGq-9C1ifpkD</div></div>
+    <div class="pay-opt" onclick="toggleAddr('card')"><h3>Перевод на карту</h3><p>Альфа Банк</p><div class="pay-addr" id="addr-card">2200 1545 1955 9719</div></div>
+    <p class="modal-note">После оплаты отправьте скриншот или хэш в <strong>@xcz6769</strong>. Активация ~15 мин.</p>
+    <button class="btn-secondary" onclick="closeModal()">Закрыть</button>
+  </div>
+</div>
+
+<script>
+  if (window.Telegram?.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+  }
+  function showTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('section-'+tab).classList.add('active');
+    const idx = {account:0, plans:1, guide:2}[tab];
+    document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+  }
+  function copyKey(btn) {
+    const key = btn.parentElement.childNodes[0].textContent.trim();
+    navigator.clipboard.writeText(key).then(() => {
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2"><polyline points="20 6 9 17 4 12"/></svg> Скопировано';
+      setTimeout(() => {
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Копировать';
+      }, 2000);
+    });
+  }
+  function openPay(name, price) {
+    document.getElementById('modal-title').innerText = name;
+    document.getElementById('modal-sub').innerText = 'Сумма: ' + price;
+    ['usdt','ton','card'].forEach(t => document.getElementById('addr-'+t).style.display = 'none');
+    document.getElementById('modal').classList.add('open');
+  }
+  function toggleAddr(type) {
+    const el = document.getElementById('addr-'+type);
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+  }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+  function onModalBgClick(e) { if (e.target === document.getElementById('modal')) closeModal(); }
+</script>
+</body>
+</html>
